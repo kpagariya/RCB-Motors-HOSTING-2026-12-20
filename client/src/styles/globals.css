@@ -1,0 +1,548 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Native popups (select lists, date pickers, scrollbars) follow the theme. */
+    color-scheme: light;
+    --bg: 246 243 236;
+    --surface: 255 255 255;
+    --surface-raised: 251 248 242;
+    --fg: 10 10 11;
+    --muted: 94 89 80;
+    --line: 10 10 11;
+    --gold: 212 169 60;
+    --gold-soft: 138 100 20;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --bg: 10 10 11;
+    --surface: 17 17 19;
+    --surface-raised: 24 24 27;
+    --fg: 243 240 233;
+    --muted: 166 161 150;
+    --line: 255 255 255;
+    --gold: 212 169 60;
+    --gold-soft: 241 217 138;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.7;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Line icons: the fine 1.25-weight stroke keeps the set quiet against the
+     serif display type. Presentation attributes on the svg lose to CSS. */
+  .lucide {
+    stroke-width: 1.25;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif font-medium tracking-tight;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: rgb(var(--gold) / 0.3);
+    color: rgb(var(--fg));
+  }
+
+  /* Every dropdown in the app: hide the plain OS arrow and draw a gold-ring
+     chevron chip instead, so raw <select> elements match the shared Select
+     component (which opts out with [background-image:none] and renders the
+     same chip as a DOM element). Callers keep ~2.75rem right padding so
+     text clears the chip. The list popup itself follows the theme via
+     color-scheme, so it is dark on dark surfaces and light on ivory. */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='none'%3E%3Ccircle cx='10' cy='10' r='8.25' fill='%23D4A93C' fill-opacity='0.16' stroke='%23D4A93C' stroke-opacity='0.65' stroke-width='1.2'/%3E%3Cpath d='M6.8 8.2 10 11.4 13.2 8.2' stroke='%23D4A93C' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    background-size: 1.25rem;
+  }
+
+  select:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Flip the shared Select's chevron while its popup is open (Chromium
+     supports :open on select; elsewhere it simply stays pointing down). */
+  select:open ~ .select-chevron > svg {
+    transform: rotate(180deg);
+  }
+
+  option {
+    background-color: rgb(var(--surface-raised));
+    color: rgb(var(--fg));
+    font-weight: 500;
+  }
+
+  /* Custom checkbox: a strong theme-aware border keeps the box visible on
+     both ivory (light) and near-black (dark) surfaces — the native box with
+     a white/20 border vanished on light backgrounds. The check is drawn with
+     clip-path so no extra markup or icon font is needed. */
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    border-radius: 0.3rem;
+    border: 1.5px solid rgb(var(--line) / 0.5);
+    background-color: rgb(var(--surface));
+    cursor: pointer;
+    transition:
+      background-color 0.18s ease-out,
+      border-color 0.18s ease-out;
+  }
+
+  input[type="checkbox"]:hover {
+    border-color: rgb(var(--gold));
+  }
+
+  input[type="checkbox"]:checked {
+    background-color: rgb(var(--gold));
+    border-color: rgb(var(--gold));
+  }
+
+  input[type="checkbox"]:checked::before {
+    content: "";
+    width: 0.68rem;
+    height: 0.68rem;
+    background-color: #17130a;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  }
+
+  input[type="checkbox"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Nested scroll areas (filter sidebar, drawers, modals, tables) get a thin
+     gold scrollbar instead of the wide default one that overlapped counts.
+     Scroll chaining is handled by Lenis' virtualScroll hook (see useLenis):
+     the inner area scrolls while it can, then the page takes over — so no
+     overscroll-behavior: contain here, which would trap the wheel. */
+  [data-nested-scroll] {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--gold) / 0.55) transparent;
+  }
+
+  [data-nested-scroll]::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  [data-nested-scroll]::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  [data-nested-scroll]::-webkit-scrollbar-thumb {
+    background: rgb(var(--gold) / 0.55);
+    border-radius: 999px;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--gold) / 0.85);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto !important;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    /* Looping paint animations must rest at their natural state, not at the
+       collapsed end-frame (which would offset the marquee by half a strip). */
+    .animate-marquee,
+    .animate-shimmer,
+    .animate-badge-shine {
+      animation: none !important;
+    }
+    .animate-marquee {
+      transform: none !important;
+    }
+  }
+}
+
+@layer components {
+  .container-shell {
+    @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8;
+  }
+
+  .glass-panel {
+    @apply border border-gold/25 bg-surface/60 backdrop-blur-xl;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      inset 0 0 48px rgb(var(--gold) / 0.05);
+  }
+
+  /* Small gold label led by a short gold line; the flanked variant adds the
+     closing line for heroes and centred titles. Lines are decorative and
+     flex-none, so wrapping text never shifts. */
+  .eyebrow {
+    @apply inline-flex items-center gap-3 text-[0.68rem] font-semibold uppercase tracking-[0.24em] text-gold;
+  }
+
+  .eyebrow::before {
+    content: "";
+    flex: none;
+    width: 1.75rem;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(var(--gold)));
+  }
+
+  .eyebrow-flanked::after {
+    content: "";
+    flex: none;
+    width: 1.75rem;
+    height: 1px;
+    background: linear-gradient(90deg, rgb(var(--gold)), transparent);
+  }
+
+  /* Gold gradient reserved for large key numbers on dark surfaces. The
+     stops are shades of the single --gold accent (#F1D98A / #D4A93C /
+     #8E6B1A); on light surfaces it falls back to the darker AA gold. */
+  .gold-text-gradient {
+    background-image: linear-gradient(
+      100deg,
+      #f1d98a 0%,
+      #d4a93c 48%,
+      #c49a2b 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  html:not(.dark) .gold-text-gradient {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: rgb(var(--gold-soft));
+  }
+
+  /* Faint inner glow + top-edge highlight for raised panels and cards. */
+  .luxury-inset {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      inset 0 0 44px rgb(var(--gold) / 0.045);
+  }
+
+  .hairline {
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgb(var(--gold-soft) / 0.75),
+      rgb(var(--gold) / 0.55),
+      transparent
+    );
+  }
+
+  .gold-underline {
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--gold) / 0.9),
+      rgb(var(--gold) / 0.15)
+    );
+  }
+
+  .balanced {
+    text-wrap: balance;
+  }
+
+  /* Primary-nav animated underline. The ::after is absolutely positioned and
+     scaled with transform only, so hover/active never shifts layout. */
+  .nav-link {
+    position: relative;
+  }
+
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.55rem;
+    height: 1px;
+    background: rgb(var(--gold));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.25s ease-out;
+  }
+
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after,
+  .nav-link.is-active::after {
+    transform: scaleX(1);
+  }
+
+  /* Button arrow slide: a trailing icon nudges right on hover/focus.
+     Transform only; the buttonVariants base adds the `group/btn` class. */
+  .group\/btn > svg:last-child {
+    transition: transform 0.2s ease-out;
+  }
+
+  .group\/btn:hover > svg:last-child,
+  .group\/btn:focus-visible > svg:last-child {
+    transform: translateX(2px);
+  }
+
+  /* Floating form labels. Unfloated, the label sits where the placeholder
+     would be; floated (focus or value), it notches into the top border.
+     Only transform and colour animate — no layout change. */
+  .floating-field {
+    position: relative;
+  }
+
+  .floating-label {
+    position: absolute;
+    z-index: 1;
+    left: 0.85rem;
+    top: 50%;
+    margin: 0;
+    padding: 0 0.3rem;
+    max-width: calc(100% - 1.7rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    border-radius: 0.25rem;
+    color: rgb(var(--muted));
+    transform: translateY(-50%);
+    transform-origin: left center;
+    transition:
+      transform 0.18s ease-out,
+      color 0.18s ease-out;
+  }
+
+  .floating-field--multiline .floating-label {
+    top: 1rem;
+    transform: none;
+  }
+
+  .floating-field:focus-within .floating-label,
+  .floating-field:has(input:not(:placeholder-shown)) .floating-label,
+  .floating-field:has(textarea:not(:placeholder-shown)) .floating-label {
+    top: 0;
+    transform: translateY(-50%) scale(0.72);
+    background: rgb(var(--surface-raised));
+    color: rgb(var(--gold-soft));
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+@layer utilities {
+  .text-shadow-soft {
+    text-shadow: 0 2px 30px rgb(0 0 0 / 0.35);
+  }
+}
+
+/* Light mode needs a darker gold for small text on white to meet WCAG AA. */
+html:not(.dark) .text-gold {
+  color: rgb(var(--gold-soft));
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Brand marquee (home). Content is duplicated; -50% loops seamlessly.
+   The reduced-motion block above collapses the duration, which renders the
+   duplicated strip effectively static. */
+@keyframes rcb-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: rcb-marquee 32s linear infinite;
+}
+
+/* Compare tray slides up when the shortlist gains its first car. */
+@keyframes rcb-tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-tray-in {
+  animation: rcb-tray-in 0.28s ease-out both;
+}
+
+/* Heart pop when a car is saved to the wishlist. Replayed by remounting
+   the icon (key change) in CarCard and on the vehicle page. */
+@keyframes rcb-heart-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  45% {
+    transform: scale(1.45) rotate(-8deg);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-heart-pop {
+  animation: rcb-heart-pop 0.45s ease-out both;
+}
+
+/* Featured badge shine: a skewed highlight sweeps across via transform. */
+@keyframes rcb-badge-shine {
+  0% {
+    transform: translateX(-220%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(340%) skewX(-18deg);
+  }
+}
+
+.animate-badge-shine {
+  animation: rcb-badge-shine 2.8s ease-in-out infinite;
+}
+
+/* Header wishlist/compare counts pop when the number changes. */
+@keyframes rcb-badge-pop {
+  0% {
+    transform: scale(0.5);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-badge-pop {
+  animation: rcb-badge-pop 0.35s ease-out both;
+}
+
+/* Form validation feedback: message slides/fades in, field nudges once. */
+@keyframes rcb-field-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-field-in {
+  animation: rcb-field-in 0.18s ease-out both;
+}
+
+@keyframes rcb-field-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(2px);
+  }
+}
+
+.animate-field-shake {
+  animation: rcb-field-shake 0.25s ease-out both;
+}
+
+/* Gallery main/lightbox image entrance on slide change. */
+@keyframes rcb-gallery-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-gallery-in {
+  animation: rcb-gallery-in 0.3s ease-out both;
+}
+
+/* Preloader logo settle. Skipped entirely under reduced motion. */
+@keyframes rcb-preloader-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-preloader-in {
+  animation: rcb-preloader-in 0.5s ease-out both;
+}

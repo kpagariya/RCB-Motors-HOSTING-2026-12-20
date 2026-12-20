@@ -1,0 +1,48 @@
+services:
+  app:
+    build: .
+    container_name: rcb-motors-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      # Internal Docker-network database URL (overrides any localhost URL in .env).
+      DATABASE_URL: "postgresql://postgres:postgres@db:5432/rcb_motors?schema=public"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env (32+ characters)}"
+      CLIENT_URL: "${CLIENT_URL:-http://localhost:4000}"
+      PUBLIC_SITE_URL: "${PUBLIC_SITE_URL:-http://localhost:4000}"
+      SERVER_PORT: "4000"
+      OWNER_USERNAME: "${OWNER_USERNAME:-owner}"
+      OWNER_PASSWORD: "${OWNER_PASSWORD:-RCBMotors@2026}"
+      PHONE: "${PHONE:-+91 95555 55632}"
+      WHATSAPP_NUMBER: "${WHATSAPP_NUMBER:-919811044556}"
+      DEALERSHIP_NAME: "${DEALERSHIP_NAME:-RCB Motors}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+    ports:
+      - "${SERVER_PORT:-4000}:4000"
+    volumes:
+      - rcb_motors_uploads:/app/server/uploads
+
+  db:
+    image: postgres:17-alpine
+    container_name: rcb-motors-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: rcb_motors
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - rcb_motors_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rcb_motors"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  rcb_motors_pgdata:
+  rcb_motors_uploads:

@@ -1,0 +1,568 @@
+// RCB Motors data model — single source of truth.
+// Every model and enum used by the API lives here.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Admin-only access: every panel account is an OWNER (full admin).
+enum UserRole {
+  OWNER
+}
+
+enum CarStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  COMING_SOON
+  DRAFT
+}
+
+enum FuelType {
+  PETROL
+  DIESEL
+  CNG
+  ELECTRIC
+  HYBRID
+}
+
+enum Transmission {
+  MANUAL
+  AUTOMATIC
+}
+
+enum BodyType {
+  SUV
+  SEDAN
+  HATCHBACK
+  LUXURY
+  COUPE
+  CONVERTIBLE
+  MUV
+  PICKUP
+  SPORTS
+}
+
+enum InsuranceType {
+  COMPREHENSIVE
+  ZERO_DEP
+  THIRD_PARTY
+}
+
+enum InspectionResult {
+  PASS
+  FAIL
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  TEST_DRIVE
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum SellLeadStatus {
+  NEW
+  CONTACTED
+  TEST_DRIVE
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum TestDriveStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum NotifyStatus {
+  PENDING
+  NOTIFIED
+}
+
+enum TestDriveVisitType {
+  SHOWROOM
+  HOME
+}
+
+enum BannerPlacement {
+  HOME_HERO
+  HOME_SECONDARY
+  FINANCE
+  ABOUT_HERO
+}
+
+enum FollowUpChannel {
+  CALL
+  WHATSAPP
+  EMAIL
+  VISIT
+}
+
+enum ReviewSource {
+  GOOGLE
+  MANUAL
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(OWNER)
+  phone        String?
+  isActive     Boolean  @default(true)
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  followUps FollowUp[]
+  auditLogs AuditLog[]
+  enquiries Enquiry[]
+
+  @@index([role])
+}
+
+model Showroom {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  pincode      String
+  phone        String
+  email        String?
+  mapUrl       String?
+  openingHours String
+  isActive     Boolean  @default(true)
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  cars       Car[]
+  testDrives TestDriveBooking[]
+
+  @@index([isActive])
+  @@index([order])
+}
+
+model Car {
+  id                      String        @id @default(cuid())
+  stockId                 String        @unique
+  slug                    String        @unique
+  make                    String
+  model                   String
+  variant                 String
+  title                   String
+  yearOfManufacture       Int
+  yearOfRegistration      Int
+  ownerCount              Int
+  fuelType                FuelType
+  bsNorm                  String
+  transmission            Transmission
+  bodyType                BodyType
+  colour                  String
+  kmsDriven               Int
+  registrationCode        String
+  insuranceType           InsuranceType
+  insuranceValidTill      DateTime
+  servicePackage          String?
+  servicePackageValidTill DateTime?
+  warrantyText            String?
+  engineCc                Int
+  powerBhp                Int
+  seats                   Int
+  price                   Int
+  nonAccidental           Boolean       @default(false)
+  nonFlooded              Boolean       @default(false)
+  genuineKms              Boolean       @default(false)
+  serviceHistory          Boolean       @default(false)
+  cleanPaperwork          Boolean       @default(false)
+  features                String[]
+  customSpecs             Json?
+  description             String
+  documents               String[]
+  status                  CarStatus     @default(DRAFT)
+  isFeatured              Boolean       @default(false)
+  featuredOrder           Int?
+  showroomId              String
+  seoTitle                String
+  seoDescription          String
+  ogImage                 String?
+  purchaseDate            DateTime?
+  purchasePrice           Int?
+  floorPrice              Int?
+  soldPrice               Int?
+  soldDate                DateTime?
+  buyerName               String?
+  buyerPhone              String?
+  reservedUntil           DateTime?
+  tokenAmount             Int?
+  viewCount               Int           @default(0)
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+
+  showroom        Showroom           @relation(fields: [showroomId], references: [id], onDelete: Restrict)
+  images          CarImage[]
+  inspectionItems InspectionItem[]
+  priceHistory    PriceHistory[]
+  expenses        CarExpense[]
+  statusHistory   StatusHistory[]
+  enquiries       Enquiry[]
+  testDrives      TestDriveBooking[]
+  notifyRequests  NotifyRequest[]
+
+  @@index([make])
+  @@index([price])
+  @@index([yearOfManufacture])
+  @@index([status])
+  @@index([isFeatured])
+  @@index([createdAt])
+  @@index([status, isFeatured])
+  @@index([showroomId])
+  @@index([bodyType])
+  @@index([fuelType])
+}
+
+model CarImage {
+  id           String   @id @default(cuid())
+  carId        String
+  url          String
+  thumbnailUrl String
+  alt          String
+  order        Int      @default(0)
+  isCover      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, order])
+  @@index([carId, isCover])
+}
+
+model InspectionItem {
+  id     String           @id @default(cuid())
+  carId  String
+  name   String
+  result InspectionResult
+  note   String?
+  order  Int              @default(0)
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, order])
+}
+
+model PriceHistory {
+  id        String   @id @default(cuid())
+  carId     String
+  price     Int
+  note      String?
+  createdAt DateTime @default(now())
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, createdAt])
+}
+
+model CarExpense {
+  id        String   @id @default(cuid())
+  carId     String
+  label     String
+  amount    Int
+  date      DateTime
+  createdAt DateTime @default(now())
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, date])
+}
+
+model StatusHistory {
+  id        String    @id @default(cuid())
+  carId     String
+  status    CarStatus
+  note      String?
+  createdAt DateTime  @default(now())
+
+  car Car @relation(fields: [carId], references: [id], onDelete: Cascade)
+
+  @@index([carId, createdAt])
+}
+
+model Enquiry {
+  id           String        @id @default(cuid())
+  carId        String?
+  name         String
+  phone        String
+  email        String?
+  message      String
+  source       String        @default("CAR_DETAIL")
+  status       EnquiryStatus @default(NEW)
+  assignedToId String?
+  isRead       Boolean       @default(false)
+  adminNotes   String?
+  followUpAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  car        Car?       @relation(fields: [carId], references: [id], onDelete: SetNull)
+  assignedTo User?      @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  followUps  FollowUp[]
+
+  @@index([status, createdAt])
+  @@index([carId])
+  @@index([assignedToId])
+  @@index([followUpAt])
+  @@index([isRead])
+}
+
+model FollowUp {
+  id             String          @id @default(cuid())
+  enquiryId      String
+  userId         String?
+  channel        FollowUpChannel
+  note           String
+  nextFollowUpAt DateTime?
+  createdAt      DateTime        @default(now())
+
+  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([enquiryId, createdAt])
+  @@index([nextFollowUpAt])
+}
+
+model SellLead {
+  id            String         @id @default(cuid())
+  name          String
+  phone         String
+  email         String?
+  make          String
+  model         String
+  year          Int
+  kmsDriven     Int
+  ownerCount    Int?
+  expectedPrice Int?
+  city          String?
+  photos        String[]
+  message       String?
+  status        SellLeadStatus @default(NEW)
+  isRead        Boolean        @default(false)
+  adminNotes    String?
+  followUpAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([status, createdAt])
+  @@index([make])
+  @@index([followUpAt])
+  @@index([isRead])
+}
+
+model TestDriveBooking {
+  id            String             @id @default(cuid())
+  carId         String
+  name          String
+  phone         String
+  email         String?
+  preferredDate DateTime
+  preferredTime String
+  visitType     TestDriveVisitType @default(SHOWROOM)
+  showroomId    String?
+  status        TestDriveStatus    @default(PENDING)
+  notes         String?
+  isRead        Boolean            @default(false)
+  adminNotes    String?
+  followUpAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  car      Car       @relation(fields: [carId], references: [id], onDelete: Cascade)
+  showroom Showroom? @relation(fields: [showroomId], references: [id], onDelete: SetNull)
+
+  @@index([status, preferredDate])
+  @@index([carId])
+  @@index([followUpAt])
+  @@index([isRead])
+}
+
+model NotifyRequest {
+  id         String       @id @default(cuid())
+  carId      String?
+  name       String
+  email      String
+  phone      String?
+  message    String?
+  status     NotifyStatus @default(PENDING)
+  isRead     Boolean      @default(false)
+  adminNotes String?
+  followUpAt DateTime?
+  createdAt  DateTime     @default(now())
+
+  car Car? @relation(fields: [carId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([carId])
+  @@index([followUpAt])
+  @@index([isRead])
+}
+
+model Banner {
+  id        String          @id @default(cuid())
+  title     String
+  subtitle  String?
+  imageUrl  String
+  linkUrl   String?
+  placement BannerPlacement
+  isActive  Boolean         @default(true)
+  order     Int             @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([placement, isActive, order])
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  name        String
+  city        String
+  rating      Int
+  quote       String
+  carName     String?
+  isPublished Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, order])
+}
+
+model Faq {
+  id          String   @id @default(cuid())
+  question    String
+  answer      String
+  category    String   @default("General")
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, order])
+}
+
+model BlogPost {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  title          String
+  excerpt        String
+  content        String
+  coverImage     String
+  author         String
+  category       String    @default("Buying Guide")
+  readMinutes    Int
+  isPublished    Boolean   @default(true)
+  publishedAt    DateTime?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([isPublished, publishedAt])
+  @@index([category])
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model PageSeo {
+  id          String   @id @default(cuid())
+  path        String   @unique
+  title       String
+  description String
+  ogImage     String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Founder {
+  id               String   @id @default(cuid())
+  name             String
+  role             String
+  tagline          String   @default("")
+  headline         String   @default("")
+  bio              String[]
+  stats            Json     @default("[]")
+  quote            String   @default("")
+  quoteAttribution String   @default("")
+  phone            String?
+  photoUrl         String?
+  position         Int      @default(0)
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([active, position])
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  logoUrl   String?
+  position  Int      @default(0)
+  active    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, position])
+}
+
+model Review {
+  id             String       @id @default(cuid())
+  authorName     String
+  rating         Int
+  text           String
+  reviewDate     String       @default("")
+  source         ReviewSource @default(MANUAL)
+  googleReviewId String?      @unique
+  visible        Boolean      @default(true)
+  position       Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([visible, position])
+  @@index([source])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@index([userId])
+}
